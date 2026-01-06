@@ -1,0 +1,96 @@
+---
+title: "Final_Project"
+output: html_document
+date: "2024-05-11"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r}
+#Reading the csv file dataset into variable offense_yearly_data
+offense_yearly_data <- read.csv("/Users/mohitpatil/Documents/archive/offense_yearly_data.csv")
+install.packages("dplyr")
+library(dplyr)
+install.packages("ggplot2")
+library(ggplot2)
+```
+
+```{r}
+head(offense_yearly_data)
+#Creating offense_yearly_data_rbs to only include these variables from offense_yearly_data
+offense_yearly_data_rbs <- subset(offense_yearly_data, select = c("name", "position", "season", "carries", "rushing_yards", "rushing_tds", "receptions", "receiving_yards", "total_tds", "total_yards", "ypc", "rush_ypg"))
+#Filtering out this dataset to only include the running back position and to have the carries be at least 150
+offense_yearly_data_rbs <- offense_yearly_data_rbs |> 
+  filter(position == "RB") |>
+  filter(carries >= 150)
+```
+
+## Including Plots
+
+```{r}
+library(ggplot2)
+#Creating the average carries dataset and group by season
+avg_carries <- offense_yearly_data_rbs |>
+  group_by(season) |>
+  summarize(average_carries = mean(carries))
+#Creating a scatter plot
+ggplot(avg_carries, aes(x = season, y = average_carries)) +
+  geom_smooth(method = "lm", se = FALSE) +
+  geom_point() +
+  labs(x = "Year", y = "Average Carries", title = "Average Number of Carries for RBs (2013-2023)") +
+  scale_x_continuous(breaks = seq(2013, 2023, by = 1))
+```
+
+You can also embed plots, for example:
+
+```{r}
+#Finding the mean yards per carry for a running back in 2013
+average_ypc_2013 <- offense_yearly_data_rbs |>
+  filter(season == 2013) |>
+  summarize(mean_ypc = mean(ypc, na.rm = T))
+average_ypc_2013
+```
+```{r}
+#Finding the mean yards per carry for a running back in 2023
+average_ypc_2023 <- offense_yearly_data_rbs |>
+  filter(season == 2023) |>
+  summarize(mean_ypc = mean(ypc, na.rm = T))
+average_ypc_2023
+```
+```{r}
+#Graphing the average ypc each season
+average_ypc <- offense_yearly_data_rbs |>
+  group_by(season) |>
+  summarize(yards_per_carry = mean(ypc))
+ggplot(average_ypc, aes(x = season, y = yards_per_carry)) +
+  geom_smooth(method = "lm", se = FALSE) +
+  geom_point() +
+  labs(x = "Year", y = "Yards Per Carry", title = "Average Number of Yards Per Carry for RBs (2013-2023)") +
+  scale_x_continuous(breaks = seq(2013, 2023, by = 1))
+```
+```{r}
+#Creating henry dataset to only include the name, Derrick Henry, at least 14 games, and from the season 2018 onwards
+henry <- offense_yearly_data |> filter(games >= 14, name == "Derrick Henry", season >= 2018)
+#Linear regression model including the variables
+mod <- lm(cbind(carries, rushing_yards, rushing_tds, receptions, receiving_yards, total_yards, ypc) ~ season, data = henry)
+predict_henry <- data.frame(season = 2024)
+#Use predict function to come up with an estimate for each statistic
+predictions_2024 <- predict(mod, newdata = predict_henry)
+predictions_2024
+```
+```{r}
+#Graph of Derrick Henry's rushing yards by season
+henry <- offense_yearly_data |> filter(games >= 14, name == "Derrick Henry", season >= 2018)
+ggplot(data = henry, aes(x = season, y = rushing_yards)) +
+  geom_point() + geom_smooth(method = "lm", se = FALSE)+ # Add points for each data point
+  labs(title = "Derrick Henry's Rushing Yards by Season", x = "Season", y = "Rushing Yards")
+```
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
